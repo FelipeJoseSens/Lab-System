@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sistema de Reserva - Laboratório</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Reserva de Equipamentos - Lab</h1>
+      <div class="meta">
+        <label>Seu nome: <input id="userName" value="Aluno" /></label>
+        <label>Função:
+          <select id="role">
+            <option value="participant">Participante</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </label>
+        <button id="btnStart" class="btn">Iniciar Sistema (admin)</button>
+        <button id="btnStop" class="btn">Encerrar Sistema (admin)</button>
+      </div>
+    </header>
+
+    <section id="notifications"></section>
+
+    <main>
+      <h2>Equipamentos</h2>
+      <div id="equipList" class="grid"></div>
+    </main>
+
+    <footer>
+      Desenvolvido por: Felipe José Sens
+    </footer>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/client.js"></script>
+</body>
+</html>
