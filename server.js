@@ -1,4 +1,4 @@
-// server.js
+
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -6,17 +6,16 @@ const { Server } = require('socket.io');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  // allow all origins for local dev
+  
   cors: { origin: "*" }
 });
 
 const PORT = process.env.PORT || 3000;
 
-// Serve static files
+
 app.use(express.static('public'));
 
-// ---- In-memory data store ----
-// Each equipment: { id, name, status: 'available'|'pending'|'in-use', reservedBy, reservedUntil, timerId, pendingId }
+
 let equipments = [
   { id: 1, name: 'Microscópio Óptico', status: 'available' },
   { id: 2, name: 'Centrífuga', status: 'available' },
@@ -24,17 +23,17 @@ let equipments = [
   { id: 4, name: 'Agitador', status: 'available' },
 ];
 
-let pendingReservations = {}; // key: pendingId -> { id, equipmentId, userName, expiresAt, timerId }
+let pendingReservations = {}; 
 
 let systemActive = false;
 let nextPendingId = 1;
 
-// Utility to broadcast equipment list
+
 function broadcastEquipmentList() {
   io.emit('equipamento.lista', { equipments });
 }
 
-// Start / stop system events
+
 function startSystem() {
   systemActive = true;
   io.emit('sistema.iniciado', { message: 'Sistema iniciado. Reservas habilitadas.' });
@@ -47,7 +46,7 @@ function stopSystem() {
   broadcastEquipmentList();
 }
 
-// Reservation expiry handler
+
 function expirePending(pendingId) {
   const p = pendingReservations[pendingId];
   if (!p) return;
@@ -66,10 +65,9 @@ function expirePending(pendingId) {
 io.on('connection', (socket) => {
   console.log('novo cliente conectado:', socket.id);
 
-  // Send initial state
+
   socket.emit('equipamento.lista', { equipments, systemActive });
 
-  // Listen for admin actions
   socket.on('admin.start', () => {
     startSystem();
   });
@@ -78,8 +76,7 @@ io.on('connection', (socket) => {
     stopSystem();
   });
 
-  // Client requests a reservation
-  // payload: { equipmentId, userName }
+ }
   socket.on('reserva.solicitada', (payload) => {
     if (!systemActive) {
       socket.emit('resposta.operacao', { success: false, message: 'Sistema não está ativo.' });
@@ -96,28 +93,27 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Create pending reservation
+    
     const pendingId = String(nextPendingId++);
-    const expiresMs = 30 * 1000; // 30s para demo; ajustar conforme necessidade (ex: 10min)
+    const expiresMs = 5 * 60 * 1000;
     const expiresAt = Date.now() + expiresMs;
 
     eq.status = 'pending';
     eq.reservedBy = userName;
     eq.pendingId = pendingId;
 
-    // save pending
+    
     const timerId = setTimeout(() => expirePending(pendingId), expiresMs);
     pendingReservations[pendingId] = { id: pendingId, equipmentId, userName, expiresAt, timerId };
 
-    // Notify admins / everyone about new pending reservation
+    
     io.emit('reserva.solicitada', { pendingId, equipmentId, userName, expiresAt, message: `${userName} solicitou reserva de ${eq.name}` });
 
-    // Update clients with equipment list
+    
     broadcastEquipmentList();
   });
 
-  // Admin confirms reservation
-  // payload: { pendingId, adminName, durationMinutes }
+  
   socket.on('reserva.confirmar', (payload) => {
     const { pendingId, adminName, durationMinutes = 60 } = payload || {};
     const pending = pendingReservations[pendingId];
@@ -131,21 +127,21 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // clear pending timer
+   
     if (pending.timerId) clearTimeout(pending.timerId);
     delete pendingReservations[pendingId];
 
-    // set to in-use for duration
+    
     eq.status = 'in-use';
     eq.reservedBy = pending.userName;
     delete eq.pendingId;
-    // set reservedUntil timestamp
-    const durationMs = Math.max(1, durationMinutes) * 60 * 1000; // minutes to ms
+   
+    const durationMs = Math.max(1, durationMinutes) * 60 * 1000;
     eq.reservedUntil = Date.now() + durationMs;
-    // create timer to auto-free when reserved time ends
+    
     if (eq.timerId) clearTimeout(eq.timerId);
     eq.timerId = setTimeout(() => {
-      // auto-release
+   
       eq.status = 'available';
       delete eq.reservedBy;
       delete eq.reservedUntil;
@@ -166,7 +162,7 @@ io.on('connection', (socket) => {
     broadcastEquipmentList();
   });
 
-  // Admin refuses/cancels pending
+  
   socket.on('reserva.recusar', (payload) => {
     const { pendingId, adminName } = payload || {};
     const pending = pendingReservations[pendingId];
@@ -190,8 +186,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  // User returns/devolves equipment
-  // payload: { equipmentId, userName }
+  
   socket.on('equipamento.devolver', (payload) => {
     const { equipmentId, userName } = payload || {};
     const eq = equipments.find(e => e.id === equipmentId);
@@ -199,7 +194,7 @@ io.on('connection', (socket) => {
       socket.emit('resposta.operacao', { success: false, message: 'Equipamento não encontrado.' });
       return;
     }
-    // Only allow devolução se estiver in-use e reservado pela mesma pessoa (simples verificação)
+    
     if (eq.status === 'in-use') {
       eq.status = 'available';
       delete eq.reservedBy;
